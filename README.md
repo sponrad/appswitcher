@@ -1,0 +1,67 @@
+# AppSwitcher
+
+Apptivate-style global hotkeys for macOS apps. Assign shortcuts like Control+1 to an application — if it’s running, AppSwitcher brings it forward; if not, it launches it.
+
+Native SwiftUI menu-bar app (no Electron). Built for Apple Silicon and current macOS.
+
+## Requirements
+
+- macOS 13 Ventura or later
+- Swift 5.9+ / Xcode 15+ (or Command Line Tools with a recent Swift toolchain)
+
+## Build
+
+```bash
+chmod +x Scripts/build-app.sh
+./Scripts/build-app.sh
+```
+
+This produces `dist/AppSwitcher.app`. Open it:
+
+```bash
+open dist/AppSwitcher.app
+```
+
+For **Launch at Login** to work reliably, move the app into `/Applications`:
+
+```bash
+cp -R dist/AppSwitcher.app /Applications/
+open /Applications/AppSwitcher.app
+```
+
+Debug build:
+
+```bash
+./Scripts/build-app.sh debug
+```
+
+Or open `Package.swift` in Xcode and run the `AppSwitcher` scheme after pointing the run destination at macOS. Prefer the build script for a proper `.app` bundle (`LSUIElement`, no Dock icon).
+
+## Usage
+
+1. Click the menu bar icon (`app.badge.checkmark`).
+2. Choose **Add Shortcut…**.
+3. Pick an app from `/Applications`.
+4. Record a hotkey (for example **⌃1**).
+5. Save.
+
+Pressing that hotkey anywhere activates the app if it’s open, or launches it if it isn’t. The menu lists every shortcut with the app’s icon. Use **Remove Shortcut** to delete one.
+
+## Permissions
+
+Global hotkeys use the [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) package. If a shortcut never fires, check **System Settings → Privacy & Security → Input Monitoring** (and Accessibility on some macOS versions) and allow AppSwitcher.
+
+This app is **not** Mac App Store–sandboxed; distribute as a local or Developer ID–notarized build.
+
+KeyboardShortcuts is **vendored** under `Vendor/KeyboardShortcuts` (upstream `#Preview` macros do not compile with Command Line Tools alone).
+
+## How it stores data
+
+- Shortcut metadata (app path, bundle id, name): `UserDefaults` key `appShortcuts`
+- Key combos: managed by KeyboardShortcuts (also `UserDefaults`)
+
+## v1 scope
+
+Included: activate-or-launch, Applications picker, app icons, menu bar list, add/remove, launch at login.
+
+Not included (Apptivate extras): hotkey sequences, quick peek, hide-when-frontmost, scripts/files/folders.
