@@ -6,7 +6,13 @@
 
 Apptivate-style global hotkeys for macOS apps. Assign shortcuts like Control+1 to an application — if it’s running, AppSwitcher brings it forward; if not, it launches it.
 
-Native SwiftUI menu-bar app (no Electron). Built for Apple Silicon and current macOS.
+Built for Apple Silicon and current macOS.
+
+Example setup:
+
+<p align="center">
+  <img src="docs/menu-bar2.png" width="340" alt="AppSwitcher menu bar menu">
+</p>
 
 ## Why this exists
 
