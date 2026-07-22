@@ -27,6 +27,12 @@ struct ShortcutMenuContent: View {
             openWindow(id: "add-shortcut")
         }
 
+        Button("Import from Apptivate…") {
+            NSApp.activate(ignoringOtherApps: true)
+            openWindow(id: "import-apptivate")
+        }
+        .disabled(!ApptivateImporter.importAvailable())
+
         if !store.shortcuts.isEmpty {
             Menu("Remove Shortcut") {
                 ForEach(store.shortcuts) { shortcut in

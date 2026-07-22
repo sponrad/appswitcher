@@ -18,6 +18,13 @@ struct AppSwitcherApp: App {
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
+
+        Window("Import from Apptivate", id: "import-apptivate") {
+            ImportApptivateView()
+                .environmentObject(store)
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
     }
 }
 

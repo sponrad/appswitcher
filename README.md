@@ -47,7 +47,16 @@ Or open `Package.swift` in Xcode and run the `AppSwitcher` scheme after pointing
 
 Pressing that hotkey anywhere activates the app if it’s open, or launches it if it isn’t. The menu lists every shortcut with the app’s icon. Use **Remove Shortcut** to delete one.
 
+## Import from Apptivate
+
+If you already use Apptivate, choose **Import from Apptivate…** in the menu bar menu. AppSwitcher reads:
+
+`~/Library/Application Support/Apptivate/hotkeys`
+
+It opens a preview of apps and shortcuts so you can select what to import. Multi-step hotkey sequences are reduced to the first chord; files/scripts/Automator items are listed under skipped. Existing AppSwitcher shortcuts (same bundle id) are unchecked.
+
 ## Permissions
+
 
 Global hotkeys use the [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) package. If a shortcut never fires, check **System Settings → Privacy & Security → Input Monitoring** (and Accessibility on some macOS versions) and allow AppSwitcher.
 
