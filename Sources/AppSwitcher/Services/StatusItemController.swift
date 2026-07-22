@@ -12,24 +12,24 @@ final class StatusItemController {
 
     func install() {
         if statusItem == nil {
-            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            // Fixed width so Tahoe can’t collapse a “blank” template glyph to nothing.
+            let item = NSStatusBar.system.statusItem(withLength: 28)
             item.isVisible = true
             if let button = item.button {
-                // Always set a title so the item can never be blank if the symbol fails.
-                button.title = "AS"
-                if let image = NSImage(systemSymbolName: "switch.2", accessibilityDescription: "AppSwitcher") {
-                    image.isTemplate = true
-                    button.image = image
-                    button.imagePosition = .imageLeft
-                }
+                button.image = Self.makeMenuBarIcon()
+                button.image?.isTemplate = false // template glyphs can vanish on macOS 26 menu bars
+                button.imagePosition = .imageOnly
+                button.title = ""
                 button.toolTip = "AppSwitcher"
+                button.appearsDisabled = false
             }
             statusItem = item
             AppSwitcherMain.log(
-                "StatusItemController: created status item (isVisible=\(item.isVisible), screen=\(String(describing: item.button?.window?.screen)))"
+                "StatusItemController: created status item (isVisible=\(item.isVisible), screen=\(String(describing: item.button?.window?.screen)), size=\(String(describing: item.button?.image?.size)))"
             )
         } else {
             statusItem?.isVisible = true
+            statusItem?.button?.image = Self.makeMenuBarIcon()
         }
 
         if storeObservation == nil {
@@ -51,6 +51,32 @@ final class StatusItemController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
             self.checkMenuBarPermissionAndPromptIfNeeded()
         }
+    }
+
+    /// High-contrast bitmap icon (not an SF Symbol template) so it stays visible in Tahoe’s menu bar.
+    private static func makeMenuBarIcon() -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size, flipped: false) { rect in
+            let inset = rect.insetBy(dx: 1, dy: 1)
+            let path = NSBezierPath(roundedRect: inset, xRadius: 4, yRadius: 4)
+            NSColor.labelColor.setFill()
+            path.fill()
+
+            let text = "AS" as NSString
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 8, weight: .bold),
+                .foregroundColor: NSColor.windowBackgroundColor
+            ]
+            let textSize = text.size(withAttributes: attrs)
+            let textOrigin = NSPoint(
+                x: rect.midX - textSize.width / 2,
+                y: rect.midY - textSize.height / 2 - 0.5
+            )
+            text.draw(at: textOrigin, withAttributes: attrs)
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 
     /// Tahoe (macOS 26) hides status items until the app is allowed in Menu Bar settings.
