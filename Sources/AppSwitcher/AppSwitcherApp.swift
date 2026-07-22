@@ -1,16 +1,40 @@
 import AppKit
 import SwiftUI
 
+/// Pure AppKit entry — more reliable for menu-bar utilities than SwiftUI `@main` + `Settings`.
 @main
-struct AppSwitcherApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+enum AppSwitcherMain {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
 
-    var body: some Scene {
-        // No MenuBarExtra — AppKit status item is installed in AppDelegate.
-        // A Settings scene keeps the SwiftUI app lifecycle alive without a Dock UI.
-        Settings {
-            EmptyView()
+        // Accessory = no Dock icon. Info.plist LSUIElement reinforces this for Launch Services.
+        app.setActivationPolicy(.accessory)
+
+        // Install the status item immediately (don’t wait for didFinishLaunching races).
+        StatusItemController.shared.install()
+        HotkeyManager.shared.resetAndRegisterAll(from: .shared)
+
+        AppSwitcherMain.log("main(): status item installed, starting run loop")
+        app.run()
+    }
+
+    static func log(_ message: String) {
+        let line = "\(ISO8601DateFormatter().string(from: Date())) \(message)\n"
+        let url = URL(fileURLWithPath: "/tmp/appswitcher.log")
+        if let data = line.data(using: .utf8) {
+            if FileManager.default.fileExists(atPath: url.path) {
+                if let handle = try? FileHandle(forWritingTo: url) {
+                    defer { try? handle.close() }
+                    try? handle.seekToEnd()
+                    try? handle.write(contentsOf: data)
+                }
+            } else {
+                try? data.write(to: url)
+            }
         }
+        NSLog("AppSwitcher: \(message)")
     }
 }
 
@@ -20,11 +44,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var retainedWindows: [NSWindow] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // LSUIElement in Info.plist already configures accessory mode.
-        // Avoid setActivationPolicy(.accessory) — it can suppress status items.
+        AppSwitcherMain.log("applicationDidFinishLaunching")
 
+        // Re-assert status item in case anything cleared it.
         StatusItemController.shared.install()
-        HotkeyManager.shared.resetAndRegisterAll(from: .shared)
 
         openAddObserver = NotificationCenter.default.addObserver(
             forName: .appSwitcherOpenAddShortcut,
@@ -78,7 +101,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     private func showSwiftUIWindow<Content: View>(title: String, size: NSSize, root: Content) {
-        // Reuse an existing window with the same title if still open.
         if let existing = retainedWindows.first(where: { $0.title == title && $0.isVisible }) {
             NSApp.activate(ignoringOtherApps: true)
             existing.makeKeyAndOrderFront(nil)

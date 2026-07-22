@@ -24,9 +24,18 @@ xattr -cr /Applications/AppSwitcher.app
 open /Applications/AppSwitcher.app
 ```
 
-You should see a menu bar icon (no Dock icon).
+You should see an **AS** / switch icon in the menu bar (no Dock icon).
 
-If macOS still complains, right‑click the app → **Open** → **Open**.
+### macOS 26 (Tahoe): allow the menu bar icon
+
+Tahoe can run the app but **hide** the icon until you allow it:
+
+1. Open **System Settings → Menu Bar** (listed with Control Center), or wait for AppSwitcher’s prompt and click **Open Menu Bar Settings**.
+2. Find **AppSwitcher** and turn it **on** under “Allow in the Menu Bar”.
+
+Hotkeys can work even before the icon appears.
+
+If macOS still complains on first open, right‑click the app → **Open** → **Open**.
 
 Optional: if a hotkey never fires, allow AppSwitcher under **Privacy & Security → Input Monitoring**.
 

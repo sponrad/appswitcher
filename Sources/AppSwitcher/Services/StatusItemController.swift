@@ -11,29 +11,87 @@ final class StatusItemController {
     private init() {}
 
     func install() {
-        guard statusItem == nil else {
-            rebuildMenu()
-            return
+        if statusItem == nil {
+            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            item.isVisible = true
+            if let button = item.button {
+                // Always set a title so the item can never be blank if the symbol fails.
+                button.title = "AS"
+                if let image = NSImage(systemSymbolName: "switch.2", accessibilityDescription: "AppSwitcher") {
+                    image.isTemplate = true
+                    button.image = image
+                    button.imagePosition = .imageLeft
+                }
+                button.toolTip = "AppSwitcher"
+            }
+            statusItem = item
+            AppSwitcherMain.log(
+                "StatusItemController: created status item (isVisible=\(item.isVisible), screen=\(String(describing: item.button?.window?.screen)))"
+            )
+        } else {
+            statusItem?.isVisible = true
         }
 
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        if let button = item.button {
-            let image = NSImage(systemSymbolName: "switch.2", accessibilityDescription: "AppSwitcher")
-            image?.isTemplate = true
-            button.image = image
-            button.toolTip = "AppSwitcher"
+        if storeObservation == nil {
+            storeObservation = NotificationCenter.default.addObserver(
+                forName: ShortcutStore.didChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.rebuildMenu()
+                }
+            }
         }
 
-        statusItem = item
         rebuildMenu()
 
-        storeObservation = NotificationCenter.default.addObserver(
-            forName: ShortcutStore.didChangeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.rebuildMenu()
+        // macOS 26+ can create the item but keep it hidden until allowed in
+        // System Settings → Menu Bar. Check after the window hosts.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            self.checkMenuBarPermissionAndPromptIfNeeded()
+        }
+    }
+
+    /// Tahoe (macOS 26) hides status items until the app is allowed in Menu Bar settings.
+    private func checkMenuBarPermissionAndPromptIfNeeded() {
+        guard let item = statusItem, let button = item.button else { return }
+        item.isVisible = true
+
+        let screenMissing = button.window?.screen == nil
+        let defaults = UserDefaults.standard
+        let promptKey = "didPromptMenuBarPermission"
+        let alreadyPrompted = defaults.bool(forKey: promptKey)
+
+        AppSwitcherMain.log(
+            "menuBar check: screenMissing=\(screenMissing) alreadyPrompted=\(alreadyPrompted) frame=\(String(describing: button.window?.frame))"
+        )
+
+        // Always prompt once on macOS 26+, or whenever the item looks blocked.
+        let isTahoeOrNewer = ProcessInfo.processInfo.isOperatingSystemAtLeast(
+            OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
+        )
+        guard isTahoeOrNewer, screenMissing || !alreadyPrompted else { return }
+
+        defaults.set(true, forKey: promptKey)
+
+        let alert = NSAlert()
+        alert.messageText = "Allow AppSwitcher in the Menu Bar"
+        alert.informativeText = """
+        macOS 26 hides new menu bar apps until you allow them.
+
+        Open System Settings → Menu Bar (under Control Center), find AppSwitcher, and turn it on.
+
+        Until then the app can run (hotkeys still work) but you won’t see the “AS” icon.
+        """
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: "Open Menu Bar Settings")
+        alert.addButton(withTitle: "OK")
+        NSApp.activate(ignoringOtherApps: true)
+        let response = alert.runModal()
+        if response == .alertFirstButtonReturn {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension") {
+                NSWorkspace.shared.open(url)
             }
         }
     }
