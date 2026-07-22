@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="App/AppIcon-1024.png" width="160" alt="AppSwitcher">
+</p>
+
 # AppSwitcher
 
 Apptivate-style global hotkeys for macOS apps. Assign shortcuts like Control+1 to an application — if it’s running, AppSwitcher brings it forward; if not, it launches it.
