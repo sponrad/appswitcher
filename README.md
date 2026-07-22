@@ -17,24 +17,18 @@ AppSwitcher is a from-scratch, native rewrite of the part we couldn’t live wit
 1. Download **AppSwitcher.zip** from the [latest release](https://github.com/sponrad/appswitcher/releases/latest).
 2. Unzip it.
 3. Drag **AppSwitcher.app** into **Applications**.
-4. Clear the download quarantine (needed until the app is notarized), then open it:
+4. Clear quarantine, then open:
 
 ```bash
 xattr -cr /Applications/AppSwitcher.app
 open /Applications/AppSwitcher.app
 ```
 
-You should see an **AS** / switch icon in the menu bar (no Dock icon).
+Look for **Apps** in the menu bar (no Dock icon). Click it to manage shortcuts. Hotkeys work globally.
 
-### macOS 26 (Tahoe): allow the menu bar icon
+**macOS 26:** AppSwitcher must be allowed under **System Settings → Menu Bar → Allow in the Menu Bar**. If the icon is missing, toggle AppSwitcher off/on there, then quit and reopen the app.
 
-Tahoe can run the app (hotkeys work) but **hide** the icon until you allow it.
-
-On first launch AppSwitcher opens a setup window and System Settings. Under **Menu Bar → Allow in the Menu Bar**, turn **AppSwitcher** on, then click **I see the AS icon**.
-
-Look near the clock for an orange **AS** badge.
-
-If macOS still complains on first open, right‑click the app → **Open** → **Open**.
+If macOS blocks the first open, right‑click the app → **Open** → **Open**.
 
 Optional: if a hotkey never fires, allow AppSwitcher under **Privacy & Security → Input Monitoring**.
 

@@ -1,36 +1,45 @@
 import AppKit
-import SwiftUI
 
 @MainActor
 final class StatusItemController {
     static let shared = StatusItemController()
 
-    private var statusItem: NSStatusItem?
+    private(set) var currentItem: NSStatusItem?
     private var storeObservation: NSObjectProtocol?
 
     private init() {}
 
     func install() {
-        if statusItem == nil {
-            // Fixed width so Tahoe can’t collapse a “blank” template glyph to nothing.
-            let item = NSStatusBar.system.statusItem(withLength: 28)
-            item.isVisible = true
-            if let button = item.button {
-                button.image = Self.makeMenuBarIcon()
-                button.image?.isTemplate = false // template glyphs can vanish on macOS 26 menu bars
-                button.imagePosition = .imageOnly
-                button.title = ""
-                button.toolTip = "AppSwitcher"
-                button.appearsDisabled = false
-            }
-            statusItem = item
-            AppSwitcherMain.log(
-                "StatusItemController: created status item (isVisible=\(item.isVisible), screen=\(String(describing: item.button?.window?.screen)), size=\(String(describing: item.button?.image?.size)))"
-            )
-        } else {
-            statusItem?.isVisible = true
-            statusItem?.button?.image = Self.makeMenuBarIcon()
+        if currentItem != nil {
+            rebuildMenu()
+            return
         }
+
+        // Fresh autosave name so Control Center doesn’t reuse a blocked mapping.
+        let autosave = "AppSwitcherStatusItem-v2"
+        UserDefaults.standard.removeObject(forKey: "NSStatusItem Preferred Position \(autosave)")
+        UserDefaults.standard.removeObject(forKey: "NSStatusItem Visible \(autosave)")
+        UserDefaults.standard.removeObject(forKey: "NSStatusItem VisibleCC \(autosave)")
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if #available(macOS 13.0, *) {
+            item.autosaveName = autosave
+        }
+        item.isVisible = true
+        // Prefer near the clock (smaller preferred position ⇒ further right on many systems).
+        UserDefaults.standard.set(50, forKey: "NSStatusItem Preferred Position \(autosave)")
+
+        if let button = item.button {
+            button.title = "Apps"
+            button.image = nil
+            button.toolTip = "AppSwitcher"
+        }
+        currentItem = item
+        rebuildMenu()
+
+        AppSwitcherMain.log(
+            "status item created frame=\(String(describing: item.button?.window?.frame))"
+        )
 
         if storeObservation == nil {
             storeObservation = NotificationCenter.default.addObserver(
@@ -38,140 +47,13 @@ final class StatusItemController {
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
-                Task { @MainActor in
-                    self?.rebuildMenu()
-                }
+                Task { @MainActor in self?.rebuildMenu() }
             }
         }
-
-        rebuildMenu()
-
-        // Don’t rely on a one-shot alert — Tahoe often needs the System Settings toggle.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            MenuBarSetupController.shared.showIfNeeded()
-        }
-    }
-
-    /// High-contrast bitmap icon (not an SF Symbol template) so it stays visible in Tahoe’s menu bar.
-    private static func makeMenuBarIcon() -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        let image = NSImage(size: size, flipped: false) { rect in
-            // Bright fixed colors — avoid labelColor which can blend into glass menu bars.
-            let inset = rect.insetBy(dx: 1, dy: 1)
-            let path = NSBezierPath(roundedRect: inset, xRadius: 4, yRadius: 4)
-            NSColor.systemOrange.setFill()
-            path.fill()
-
-            let text = "AS" as NSString
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 8, weight: .bold),
-                .foregroundColor: NSColor.black
-            ]
-            let textSize = text.size(withAttributes: attrs)
-            let textOrigin = NSPoint(
-                x: rect.midX - textSize.width / 2,
-                y: rect.midY - textSize.height / 2 - 0.5
-            )
-            text.draw(at: textOrigin, withAttributes: attrs)
-            return true
-        }
-        image.isTemplate = false
-        return image
     }
 
     func rebuildMenu() {
-        guard let statusItem else { return }
-        let store = ShortcutStore.shared
-        let menu = NSMenu()
-        menu.autoenablesItems = true
-
-        if store.shortcuts.isEmpty {
-            let empty = NSMenuItem(title: "No shortcuts yet", action: nil, keyEquivalent: "")
-            empty.isEnabled = false
-            menu.addItem(empty)
-        } else {
-            for shortcut in store.shortcuts {
-                let title = menuTitle(for: shortcut)
-                let item = NSMenuItem(
-                    title: title,
-                    action: #selector(StatusItemActions.activateShortcut(_:)),
-                    keyEquivalent: ""
-                )
-                item.target = StatusItemActions.shared
-                item.representedObject = shortcut.id.uuidString
-                item.image = resizedIcon(shortcut.icon)
-                menu.addItem(item)
-            }
-        }
-
-        menu.addItem(.separator())
-
-        let add = NSMenuItem(
-            title: "Add Shortcut…",
-            action: #selector(StatusItemActions.openAddShortcut(_:)),
-            keyEquivalent: ""
-        )
-        add.target = StatusItemActions.shared
-        menu.addItem(add)
-
-        let importItem = NSMenuItem(
-            title: "Import from Apptivate…",
-            action: #selector(StatusItemActions.openImportApptivate(_:)),
-            keyEquivalent: ""
-        )
-        importItem.target = StatusItemActions.shared
-        importItem.isEnabled = ApptivateImporter.importAvailable()
-        menu.addItem(importItem)
-
-        if !store.shortcuts.isEmpty {
-            let removeMenu = NSMenu()
-            for shortcut in store.shortcuts {
-                let item = NSMenuItem(
-                    title: shortcut.displayName,
-                    action: #selector(StatusItemActions.removeShortcut(_:)),
-                    keyEquivalent: ""
-                )
-                item.target = StatusItemActions.shared
-                item.representedObject = shortcut.id.uuidString
-                removeMenu.addItem(item)
-            }
-            let remove = NSMenuItem(title: "Remove Shortcut", action: nil, keyEquivalent: "")
-            remove.submenu = removeMenu
-            menu.addItem(remove)
-        }
-
-        let launchAtLogin = NSMenuItem(
-            title: "Launch at Login",
-            action: #selector(StatusItemActions.toggleLaunchAtLogin(_:)),
-            keyEquivalent: ""
-        )
-        launchAtLogin.target = StatusItemActions.shared
-        launchAtLogin.state = LaunchAtLogin.isEnabled ? .on : .off
-        menu.addItem(launchAtLogin)
-
-        menu.addItem(.separator())
-
-        let quit = NSMenuItem(
-            title: "Quit AppSwitcher",
-            action: #selector(NSApplication.terminate(_:)),
-            keyEquivalent: "q"
-        )
-        menu.addItem(quit)
-
-        statusItem.menu = menu
-    }
-
-    private func menuTitle(for shortcut: AppShortcut) -> String {
-        let broken = !shortcut.existsAtPath && AppActivator.resolveApplicationURL(for: shortcut) == nil
-        let name = broken ? "\(shortcut.displayName) (missing)" : shortcut.displayName
-        return "\(name)  \(shortcut.shortcutDisplay)"
-    }
-
-    private func resizedIcon(_ image: NSImage) -> NSImage {
-        let size = NSSize(width: 16, height: 16)
-        let copy = image.copy() as? NSImage ?? image
-        copy.size = size
-        return copy
+        currentItem?.menu = AppMenuBuilder.makeMenu()
     }
 }
 
@@ -189,6 +71,7 @@ final class StatusItemActions: NSObject {
     @objc func removeShortcut(_ sender: NSMenuItem) {
         guard let id = uuid(from: sender) else { return }
         ShortcutStore.shared.remove(id: id)
+        StatusItemController.shared.rebuildMenu()
     }
 
     @objc func openAddShortcut(_ sender: NSMenuItem) {

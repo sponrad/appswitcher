@@ -5,34 +5,65 @@ enum AppActivator {
     /// Activates the app if it is already running; otherwise launches it.
     @discardableResult
     static func activateOrLaunch(_ shortcut: AppShortcut) -> Bool {
-        if let bundleIdentifier = shortcut.bundleIdentifier,
-           let running = NSWorkspace.shared.runningApplications.first(where: {
-               $0.bundleIdentifier == bundleIdentifier
-           }) {
-            return running.activate(options: [.activateIgnoringOtherApps])
+        if let running = findRunningApplication(for: shortcut) {
+            let ok = activateRunning(running)
+            AppSwitcherMain.log(
+                "activate \(shortcut.displayName) pid=\(running.processIdentifier) => \(ok)"
+            )
+            return ok
         }
 
         guard let url = resolveApplicationURL(for: shortcut) else {
+            AppSwitcherMain.log("activate failed: no URL for \(shortcut.displayName)")
             return false
-        }
-
-        // Prefer matching a running instance by resolved path / bundle id after resolution.
-        if let bundleIdentifier = Bundle(url: url)?.bundleIdentifier
-            ?? shortcut.bundleIdentifier,
-           let running = NSWorkspace.shared.runningApplications.first(where: {
-               $0.bundleIdentifier == bundleIdentifier
-           }) {
-            return running.activate(options: [.activateIgnoringOtherApps])
         }
 
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
-        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { app, error in
             if let error {
-                NSLog("AppSwitcher: failed to open \(url.path): \(error.localizedDescription)")
+                AppSwitcherMain.log("open failed \(url.path): \(error.localizedDescription)")
+            } else {
+                AppSwitcherMain.log("opened \(shortcut.displayName) pid=\(app?.processIdentifier as Any)")
             }
         }
         return true
+    }
+
+    private static func findRunningApplication(for shortcut: AppShortcut) -> NSRunningApplication? {
+        if let bundleIdentifier = shortcut.bundleIdentifier,
+           let running = NSWorkspace.shared.runningApplications.first(where: {
+               $0.bundleIdentifier == bundleIdentifier
+           }) {
+            return running
+        }
+
+        if let url = resolveApplicationURL(for: shortcut),
+           let bundleIdentifier = Bundle(url: url)?.bundleIdentifier {
+            return NSWorkspace.shared.runningApplications.first(where: {
+                $0.bundleIdentifier == bundleIdentifier
+            })
+        }
+
+        return nil
+    }
+
+    private static func activateRunning(_ running: NSRunningApplication) -> Bool {
+        // macOS 14+: `.activateIgnoringOtherApps` is a no-op. Use the new API.
+        if #available(macOS 14.0, *) {
+            let ok = running.activate(from: NSRunningApplication.current, options: [.activateAllWindows])
+            if ok { return true }
+            // Fallback: re-open the bundle URL, which forces activation.
+            if let url = running.bundleURL {
+                let configuration = NSWorkspace.OpenConfiguration()
+                configuration.activates = true
+                NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+                return true
+            }
+            return false
+        } else {
+            return running.activate(options: [.activateIgnoringOtherApps])
+        }
     }
 
     /// Prefer the stored path; fall back to locating the app by bundle identifier.

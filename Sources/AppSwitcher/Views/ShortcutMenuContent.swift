@@ -15,7 +15,11 @@ struct ShortcutMenuContent: View {
                 Button {
                     AppActivator.activateOrLaunch(shortcut)
                 } label: {
-                    menuLabel(for: shortcut)
+                    Label {
+                        Text("\(displayTitle(for: shortcut))  \(shortcut.shortcutDisplay)")
+                    } icon: {
+                        Image(nsImage: resizedIcon(shortcut.icon))
+                    }
                 }
             }
         }
@@ -23,12 +27,20 @@ struct ShortcutMenuContent: View {
         Divider()
 
         Button("Add Shortcut…") {
-            NSApp.activate(ignoringOtherApps: true)
+            if #available(macOS 14.0, *) {
+                NSRunningApplication.current.activate(options: [.activateAllWindows])
+            } else {
+                NSApp.activate(ignoringOtherApps: true)
+            }
             openWindow(id: "add-shortcut")
         }
 
         Button("Import from Apptivate…") {
-            NSApp.activate(ignoringOtherApps: true)
+            if #available(macOS 14.0, *) {
+                NSRunningApplication.current.activate(options: [.activateAllWindows])
+            } else {
+                NSApp.activate(ignoringOtherApps: true)
+            }
             openWindow(id: "import-apptivate")
         }
         .disabled(!ApptivateImporter.importAvailable())
@@ -58,19 +70,9 @@ struct ShortcutMenuContent: View {
         }
     }
 
-    @ViewBuilder
-    private func menuLabel(for shortcut: AppShortcut) -> some View {
+    private func displayTitle(for shortcut: AppShortcut) -> String {
         let broken = !shortcut.existsAtPath && AppActivator.resolveApplicationURL(for: shortcut) == nil
-        let title = broken
-            ? "\(shortcut.displayName) (missing)"
-            : shortcut.displayName
-        let shortcutText = shortcut.shortcutDisplay
-
-        Label {
-            Text("\(title)  \(shortcutText)")
-        } icon: {
-            Image(nsImage: resizedIcon(shortcut.icon))
-        }
+        return broken ? "\(shortcut.displayName) (missing)" : shortcut.displayName
     }
 
     private func resizedIcon(_ image: NSImage) -> NSImage {

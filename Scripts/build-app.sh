@@ -39,11 +39,15 @@ cp "$ROOT/App/Info.plist" "$CONTENTS/Info.plist"
 # PkgInfo is conventional for APPL bundles
 echo -n 'APPL????' > "$CONTENTS/PkgInfo"
 
-echo "==> Ad-hoc code signing"
-# Unsigned downloads often show a false “damaged” Gatekeeper error. Ad-hoc
-# signing makes the bundle valid; users may still need to clear quarantine once.
-codesign --force --deep --sign - "$APP_DIR"
-codesign --verify --verbose=1 "$APP_DIR"
+if [[ "${SKIP_SIGN:-}" == "1" ]]; then
+  echo "==> Skipping code signing (SKIP_SIGN=1)"
+else
+  echo "==> Ad-hoc code signing"
+  # Unsigned downloads often show a false “damaged” Gatekeeper error. Ad-hoc
+  # signing makes the bundle valid; users may still need to clear quarantine once.
+  codesign --force --deep --sign - "$APP_DIR"
+  codesign --verify --verbose=1 "$APP_DIR"
+fi
 
 echo "==> Built $APP_DIR"
 echo "    Run with: open \"$APP_DIR\""
