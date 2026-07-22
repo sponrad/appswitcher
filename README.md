@@ -4,6 +4,14 @@ Apptivate-style global hotkeys for macOS apps. Assign shortcuts like Control+1 t
 
 Native SwiftUI menu-bar app (no Electron). Built for Apple Silicon and current macOS.
 
+## Why this exists
+
+Huge props to **[Apptivate](http://www.apptivateapp.com/)** by Cocoabeans Software. For years it was the cleanest answer to “hit ⌃1 and land in the app I mean.” Tiny, focused, delightful — the kind of utility that quietly becomes muscle memory.
+
+Apptivate still works for a lot of people, but it looks effectively abandoned for the modern Mac: last meaningful updates are old, it’s Intel/Rosetta-era software, and there’s a real risk it simply won’t run on some future macOS. That shouldn’t take the *idea* with it.
+
+AppSwitcher is a from-scratch, native rewrite of the part we couldn’t live without: **global hotkeys that activate an app if it’s open and launch it if it isn’t**, plus a menu bar to manage them. If you still have an Apptivate config, you can import it. This isn’t a takeover — it’s a thank-you and a lifeboat.
+
 ## Requirements
 
 - macOS 13 Ventura or later
