@@ -24,7 +24,7 @@ xattr -cr /Applications/AppSwitcher.app
 open /Applications/AppSwitcher.app
 ```
 
-Look for **Apps** in the menu bar (no Dock icon). Click it to manage shortcuts. Hotkeys work globally.
+Look for the AppSwitcher icon in the menu bar (no Dock icon). Click it to manage shortcuts. Hotkeys work globally.
 
 **macOS 26:** AppSwitcher must be allowed under **System Settings → Menu Bar → Allow in the Menu Bar**. If the icon is missing, toggle AppSwitcher off/on there, then quit and reopen the app.
 

@@ -30,8 +30,9 @@ final class StatusItemController {
         UserDefaults.standard.set(50, forKey: "NSStatusItem Preferred Position \(autosave)")
 
         if let button = item.button {
-            button.title = "Apps"
-            button.image = nil
+            button.image = Self.menuBarImage()
+            button.title = ""
+            button.imagePosition = .imageOnly
             button.toolTip = "AppSwitcher"
         }
         currentItem = item
@@ -54,6 +55,49 @@ final class StatusItemController {
 
     func rebuildMenu() {
         currentItem?.menu = AppMenuBuilder.makeMenu()
+    }
+
+    /// Full-color app icon sized for the menu bar (not a template).
+    /// Zooms into the artwork so the windows fill the slot (the master PNG has padding).
+    private static func menuBarImage() -> NSImage {
+        let source: NSImage
+        if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+           let fromBundle = NSImage(contentsOf: url) {
+            source = fromBundle
+        } else {
+            source = NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
+        }
+
+        let side: CGFloat = 18
+        // Crop into the center — higher = tighter zoom on the windows/arrows.
+        let zoom: CGFloat = 1.45
+        let topPad: CGFloat = 1.25 // nudge down to match neighboring menu bar icons
+        let srcSize = source.size
+        let cropW = srcSize.width / zoom
+        let cropH = srcSize.height / zoom
+        let fromRect = NSRect(
+            x: (srcSize.width - cropW) / 2,
+            y: (srcSize.height - cropH) / 2,
+            width: cropW,
+            height: cropH
+        )
+
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            NSGraphicsContext.current?.imageInterpolation = .high
+            // Unflipped: y=0 is bottom — shorter draw height leaves empty space on top.
+            let drawRect = NSRect(x: 0, y: 0, width: side, height: side - topPad)
+            source.draw(
+                in: drawRect,
+                from: fromRect,
+                operation: .sourceOver,
+                fraction: 1,
+                respectFlipped: true,
+                hints: [.interpolation: NSImageInterpolation.high]
+            )
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 }
 

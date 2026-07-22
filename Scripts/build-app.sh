@@ -35,6 +35,11 @@ mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BIN" "$MACOS_DIR/$APP_NAME"
 chmod +x "$MACOS_DIR/$APP_NAME"
 cp "$ROOT/App/Info.plist" "$CONTENTS/Info.plist"
+if [[ -f "$ROOT/App/AppIcon.icns" ]]; then
+  cp "$ROOT/App/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
+else
+  echo "warning: App/AppIcon.icns missing — app will use the default icon" >&2
+fi
 
 # PkgInfo is conventional for APPL bundles
 echo -n 'APPL????' > "$CONTENTS/PkgInfo"
