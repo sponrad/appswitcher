@@ -12,6 +12,17 @@ Apptivate still works for a lot of people, but it looks effectively abandoned fo
 
 AppSwitcher is a from-scratch, native rewrite of the part we couldn’t live without: **global hotkeys that activate an app if it’s open and launch it if it isn’t**, plus a menu bar to manage them. If you still have an Apptivate config, you can import it. This isn’t a takeover — it’s a thank-you and a lifeboat.
 
+## Install (prebuilt)
+
+1. Download **AppSwitcher.zip** from the [latest release](https://github.com/sponrad/appswitcher/releases/latest).
+2. Unzip it.
+3. Drag **AppSwitcher.app** into **Applications**.
+4. Open it (menu bar icon appears — no Dock icon).
+
+**First open on macOS:** the app isn’t notarized yet, so Gatekeeper may block it. Right‑click the app → **Open** → **Open**. Or go to **System Settings → Privacy & Security** and allow it after a blocked launch.
+
+Optional: if a hotkey never fires, allow AppSwitcher under **Privacy & Security → Input Monitoring**.
+
 ## Requirements
 
 - macOS 13 Ventura or later
@@ -82,3 +93,9 @@ KeyboardShortcuts is **vendored** under `Vendor/KeyboardShortcuts` (upstream `#P
 Included: activate-or-launch, Applications picker, app icons, menu bar list, add/remove, launch at login.
 
 Not included (Apptivate extras): hotkey sequences, quick peek, hide-when-frontmost, scripts/files/folders.
+
+## License
+
+[MIT](LICENSE) — free to use, fork, and ship.
+
+That openness doesn’t stop a paid thing later (notarized builds, tips, support, a polished release channel, whatever). MIT just means the code itself stays free to use; charging for convenience or extras is still on the table.
