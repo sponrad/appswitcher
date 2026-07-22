@@ -28,12 +28,11 @@ You should see an **AS** / switch icon in the menu bar (no Dock icon).
 
 ### macOS 26 (Tahoe): allow the menu bar icon
 
-Tahoe can run the app but **hide** the icon until you allow it:
+Tahoe can run the app (hotkeys work) but **hide** the icon until you allow it.
 
-1. Open **System Settings → Menu Bar** (listed with Control Center), or wait for AppSwitcher’s prompt and click **Open Menu Bar Settings**.
-2. Find **AppSwitcher** and turn it **on** under “Allow in the Menu Bar”.
+On first launch AppSwitcher opens a setup window and System Settings. Under **Menu Bar → Allow in the Menu Bar**, turn **AppSwitcher** on, then click **I see the AS icon**.
 
-Hotkeys can work even before the icon appears.
+Look near the clock for an orange **AS** badge.
 
 If macOS still complains on first open, right‑click the app → **Open** → **Open**.
 

@@ -46,10 +46,9 @@ final class StatusItemController {
 
         rebuildMenu()
 
-        // macOS 26+ can create the item but keep it hidden until allowed in
-        // System Settings → Menu Bar. Check after the window hosts.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-            self.checkMenuBarPermissionAndPromptIfNeeded()
+        // Don’t rely on a one-shot alert — Tahoe often needs the System Settings toggle.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            MenuBarSetupController.shared.showIfNeeded()
         }
     }
 
@@ -57,15 +56,16 @@ final class StatusItemController {
     private static func makeMenuBarIcon() -> NSImage {
         let size = NSSize(width: 18, height: 18)
         let image = NSImage(size: size, flipped: false) { rect in
+            // Bright fixed colors — avoid labelColor which can blend into glass menu bars.
             let inset = rect.insetBy(dx: 1, dy: 1)
             let path = NSBezierPath(roundedRect: inset, xRadius: 4, yRadius: 4)
-            NSColor.labelColor.setFill()
+            NSColor.systemOrange.setFill()
             path.fill()
 
             let text = "AS" as NSString
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: NSFont.systemFont(ofSize: 8, weight: .bold),
-                .foregroundColor: NSColor.windowBackgroundColor
+                .foregroundColor: NSColor.black
             ]
             let textSize = text.size(withAttributes: attrs)
             let textOrigin = NSPoint(
@@ -77,49 +77,6 @@ final class StatusItemController {
         }
         image.isTemplate = false
         return image
-    }
-
-    /// Tahoe (macOS 26) hides status items until the app is allowed in Menu Bar settings.
-    private func checkMenuBarPermissionAndPromptIfNeeded() {
-        guard let item = statusItem, let button = item.button else { return }
-        item.isVisible = true
-
-        let screenMissing = button.window?.screen == nil
-        let defaults = UserDefaults.standard
-        let promptKey = "didPromptMenuBarPermission"
-        let alreadyPrompted = defaults.bool(forKey: promptKey)
-
-        AppSwitcherMain.log(
-            "menuBar check: screenMissing=\(screenMissing) alreadyPrompted=\(alreadyPrompted) frame=\(String(describing: button.window?.frame))"
-        )
-
-        // Always prompt once on macOS 26+, or whenever the item looks blocked.
-        let isTahoeOrNewer = ProcessInfo.processInfo.isOperatingSystemAtLeast(
-            OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
-        )
-        guard isTahoeOrNewer, screenMissing || !alreadyPrompted else { return }
-
-        defaults.set(true, forKey: promptKey)
-
-        let alert = NSAlert()
-        alert.messageText = "Allow AppSwitcher in the Menu Bar"
-        alert.informativeText = """
-        macOS 26 hides new menu bar apps until you allow them.
-
-        Open System Settings → Menu Bar (under Control Center), find AppSwitcher, and turn it on.
-
-        Until then the app can run (hotkeys still work) but you won’t see the “AS” icon.
-        """
-        alert.alertStyle = .informational
-        alert.addButton(withTitle: "Open Menu Bar Settings")
-        alert.addButton(withTitle: "OK")
-        NSApp.activate(ignoringOtherApps: true)
-        let response = alert.runModal()
-        if response == .alertFirstButtonReturn {
-            if let url = URL(string: "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension") {
-                NSWorkspace.shared.open(url)
-            }
-        }
     }
 
     func rebuildMenu() {
