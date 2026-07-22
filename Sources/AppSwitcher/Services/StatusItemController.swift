@@ -1,0 +1,175 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class StatusItemController {
+    static let shared = StatusItemController()
+
+    private var statusItem: NSStatusItem?
+    private var storeObservation: NSObjectProtocol?
+
+    private init() {}
+
+    func install() {
+        guard statusItem == nil else {
+            rebuildMenu()
+            return
+        }
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let button = item.button {
+            let image = NSImage(systemSymbolName: "switch.2", accessibilityDescription: "AppSwitcher")
+            image?.isTemplate = true
+            button.image = image
+            button.toolTip = "AppSwitcher"
+        }
+
+        statusItem = item
+        rebuildMenu()
+
+        storeObservation = NotificationCenter.default.addObserver(
+            forName: ShortcutStore.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.rebuildMenu()
+            }
+        }
+    }
+
+    func rebuildMenu() {
+        guard let statusItem else { return }
+        let store = ShortcutStore.shared
+        let menu = NSMenu()
+        menu.autoenablesItems = true
+
+        if store.shortcuts.isEmpty {
+            let empty = NSMenuItem(title: "No shortcuts yet", action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+            menu.addItem(empty)
+        } else {
+            for shortcut in store.shortcuts {
+                let title = menuTitle(for: shortcut)
+                let item = NSMenuItem(
+                    title: title,
+                    action: #selector(StatusItemActions.activateShortcut(_:)),
+                    keyEquivalent: ""
+                )
+                item.target = StatusItemActions.shared
+                item.representedObject = shortcut.id.uuidString
+                item.image = resizedIcon(shortcut.icon)
+                menu.addItem(item)
+            }
+        }
+
+        menu.addItem(.separator())
+
+        let add = NSMenuItem(
+            title: "Add Shortcut…",
+            action: #selector(StatusItemActions.openAddShortcut(_:)),
+            keyEquivalent: ""
+        )
+        add.target = StatusItemActions.shared
+        menu.addItem(add)
+
+        let importItem = NSMenuItem(
+            title: "Import from Apptivate…",
+            action: #selector(StatusItemActions.openImportApptivate(_:)),
+            keyEquivalent: ""
+        )
+        importItem.target = StatusItemActions.shared
+        importItem.isEnabled = ApptivateImporter.importAvailable()
+        menu.addItem(importItem)
+
+        if !store.shortcuts.isEmpty {
+            let removeMenu = NSMenu()
+            for shortcut in store.shortcuts {
+                let item = NSMenuItem(
+                    title: shortcut.displayName,
+                    action: #selector(StatusItemActions.removeShortcut(_:)),
+                    keyEquivalent: ""
+                )
+                item.target = StatusItemActions.shared
+                item.representedObject = shortcut.id.uuidString
+                removeMenu.addItem(item)
+            }
+            let remove = NSMenuItem(title: "Remove Shortcut", action: nil, keyEquivalent: "")
+            remove.submenu = removeMenu
+            menu.addItem(remove)
+        }
+
+        let launchAtLogin = NSMenuItem(
+            title: "Launch at Login",
+            action: #selector(StatusItemActions.toggleLaunchAtLogin(_:)),
+            keyEquivalent: ""
+        )
+        launchAtLogin.target = StatusItemActions.shared
+        launchAtLogin.state = LaunchAtLogin.isEnabled ? .on : .off
+        menu.addItem(launchAtLogin)
+
+        menu.addItem(.separator())
+
+        let quit = NSMenuItem(
+            title: "Quit AppSwitcher",
+            action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q"
+        )
+        menu.addItem(quit)
+
+        statusItem.menu = menu
+    }
+
+    private func menuTitle(for shortcut: AppShortcut) -> String {
+        let broken = !shortcut.existsAtPath && AppActivator.resolveApplicationURL(for: shortcut) == nil
+        let name = broken ? "\(shortcut.displayName) (missing)" : shortcut.displayName
+        return "\(name)  \(shortcut.shortcutDisplay)"
+    }
+
+    private func resizedIcon(_ image: NSImage) -> NSImage {
+        let size = NSSize(width: 16, height: 16)
+        let copy = image.copy() as? NSImage ?? image
+        copy.size = size
+        return copy
+    }
+}
+
+@MainActor
+final class StatusItemActions: NSObject {
+    static let shared = StatusItemActions()
+
+    @objc func activateShortcut(_ sender: NSMenuItem) {
+        guard let id = uuid(from: sender),
+              let shortcut = ShortcutStore.shared.shortcut(id: id)
+        else { return }
+        AppActivator.activateOrLaunch(shortcut)
+    }
+
+    @objc func removeShortcut(_ sender: NSMenuItem) {
+        guard let id = uuid(from: sender) else { return }
+        ShortcutStore.shared.remove(id: id)
+    }
+
+    @objc func openAddShortcut(_ sender: NSMenuItem) {
+        NotificationCenter.default.post(name: .appSwitcherOpenAddShortcut, object: nil)
+    }
+
+    @objc func openImportApptivate(_ sender: NSMenuItem) {
+        NotificationCenter.default.post(name: .appSwitcherOpenImportApptivate, object: nil)
+    }
+
+    @objc func toggleLaunchAtLogin(_ sender: NSMenuItem) {
+        LaunchAtLogin.setEnabled(!LaunchAtLogin.isEnabled)
+        StatusItemController.shared.rebuildMenu()
+    }
+
+    private func uuid(from sender: NSMenuItem) -> UUID? {
+        guard let string = sender.representedObject as? String else { return nil }
+        return UUID(uuidString: string)
+    }
+}
+
+extension Notification.Name {
+    static let appSwitcherOpenAddShortcut = Notification.Name("appSwitcherOpenAddShortcut")
+    static let appSwitcherOpenImportApptivate = Notification.Name("appSwitcherOpenImportApptivate")
+}

@@ -79,7 +79,7 @@ struct AddShortcutView: View {
             HStack {
                 Button("Cancel") {
                     cancelDraft()
-                    dismiss()
+                    closeWindow()
                 }
                 .keyboardShortcut(.cancelAction)
 
@@ -130,7 +130,7 @@ struct AddShortcutView: View {
         }
 
         store.add(draft)
-        dismiss()
+        closeWindow()
     }
 
     private func cancelDraft() {
@@ -138,5 +138,10 @@ struct AddShortcutView: View {
             KeyboardShortcuts.setShortcut(nil, for: draft.hotkeyName)
         }
         draft = nil
+    }
+
+    private func closeWindow() {
+        dismiss()
+        NSApp.keyWindow?.close()
     }
 }

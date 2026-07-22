@@ -29,7 +29,7 @@ struct ImportApptivateView: View {
                 Spacer(minLength: 0)
                 HStack {
                     Spacer()
-                    Button("Done") { dismiss() }
+                    Button("Done") { closeWindow() }
                         .keyboardShortcut(.defaultAction)
                 }
                 .padding()
@@ -135,7 +135,7 @@ struct ImportApptivateView: View {
             Spacer()
 
             Button("Cancel") {
-                dismiss()
+                closeWindow()
             }
             .keyboardShortcut(.cancelAction)
 
@@ -181,6 +181,11 @@ struct ImportApptivateView: View {
             skipped: loadResult?.skipped ?? []
         )
         didFinishMessage = outcome.message
+    }
+
+    private func closeWindow() {
+        dismiss()
+        NSApp.keyWindow?.close()
     }
 
     private func resizedIcon(_ image: NSImage) -> NSImage {

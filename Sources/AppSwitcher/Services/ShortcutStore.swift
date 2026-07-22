@@ -72,8 +72,13 @@ final class ShortcutStore: ObservableObject {
         do {
             let data = try JSONEncoder().encode(shortcuts)
             defaults.set(data, forKey: defaultsKey)
+            NotificationCenter.default.post(name: ShortcutStore.didChangeNotification, object: self)
         } catch {
             NSLog("AppSwitcher: failed to encode shortcuts: \(error.localizedDescription)")
         }
     }
+}
+
+extension ShortcutStore {
+    static let didChangeNotification = Notification.Name("ShortcutStoreDidChange")
 }
