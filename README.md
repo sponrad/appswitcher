@@ -17,9 +17,16 @@ AppSwitcher is a from-scratch, native rewrite of the part we couldn’t live wit
 1. Download **AppSwitcher.zip** from the [latest release](https://github.com/sponrad/appswitcher/releases/latest).
 2. Unzip it.
 3. Drag **AppSwitcher.app** into **Applications**.
-4. Open it (menu bar icon appears — no Dock icon).
+4. Clear the download quarantine (needed until the app is notarized), then open it:
 
-**First open on macOS:** the app isn’t notarized yet, so Gatekeeper may block it. Right‑click the app → **Open** → **Open**. Or go to **System Settings → Privacy & Security** and allow it after a blocked launch.
+```bash
+xattr -cr /Applications/AppSwitcher.app
+open /Applications/AppSwitcher.app
+```
+
+You should see a menu bar icon (no Dock icon).
+
+If macOS still complains, right‑click the app → **Open** → **Open**.
 
 Optional: if a hotkey never fires, allow AppSwitcher under **Privacy & Security → Input Monitoring**.
 
